@@ -389,6 +389,12 @@
     if (PL.els.right) PL.els.right.style.fontSize = (s.transFontScale || 1) === 1 ? '' : (s.transFontScale * 100) + '%';
   }
   PL.applyLook = applyLook;
+  /** 別的分頁改了設定：外觀跟著更新 */
+  PL.onSettingsSynced = function () {
+    if (!PL.active) return;
+    applyLook();
+    if (PL.refreshGeminiButton) PL.refreshGeminiButton();
+  };
 
   function setRatio(r) {
     r = Math.max(0.2, Math.min(0.8, r || 0.5));

@@ -13,7 +13,15 @@
   let version = B.appVersion || '0.0.0';
   if (!B.appVersion) B.version().then((v) => { version = v; }).catch(() => {});
 
+  const storageListeners = [];
   const dispatch = (msg) => {
+    // 別的分頁改了設定（相當於擴充功能的 chrome.storage.onChanged）
+    if (msg && msg.type === '__pl.storage') {
+      for (const fn of storageListeners.slice()) {
+        try { fn(msg.changes || {}, 'local'); } catch (e) { console.warn('[PaperLens]', e); }
+      }
+      return;
+    }
     for (const fn of listeners.slice()) {
       try { fn(msg, { id: 'desktop' }, () => {}); } catch (e) { console.warn('[PaperLens]', e); }
     }
@@ -21,7 +29,11 @@
 
   const local = {
     get: (keys) => B.storage('get', keys === undefined ? null : keys),
-    set: (obj) => B.storage('set', obj),
+    set: (obj) => B.storage('set', obj).then((r) => {
+      // 只通知「設定」：翻譯快取、註解很大，而且各分頁各看各的文件，不需要同步
+      if (obj && obj.settings) B.broadcast({ type: '__pl.storage', changes: { settings: { newValue: obj.settings } } });
+      return r;
+    }),
     remove: (keys) => B.storage('remove', keys),
     getBytesInUse: () => B.storage('bytes')
   };
@@ -55,7 +67,7 @@
     storage: {
       local,
       session: { get: () => Promise.resolve({}), set: () => Promise.resolve() },
-      onChanged: { addListener: () => {} }
+      onChanged: { addListener: (fn) => storageListeners.push(fn) }
     },
     extension: { isAllowedFileSchemeAccess: (cb) => cb(true) },
     tabs: {

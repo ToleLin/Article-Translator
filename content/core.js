@@ -98,6 +98,22 @@
     return u.origin + u.pathname + (u.search || '');
   };
 
+  /* 別的分頁（或設定頁）改了設定：這個分頁也跟著更新，不然在一個分頁貼了 Gemini 金鑰、
+     改了字色，其他開著的分頁還是用舊的。
+     不跟的有兩類：各分頁自己的版面（側欄開關、欄寬），以及翻譯方向 —— 已經開著的文件
+     維持它原本的方向，不會因為別的分頁切了方向就整篇重翻。 */
+  const KEEP_LOCAL = new Set(['showSidebar', 'sideTab', 'splitRatio', 'sidebarWidth', 'targetLang', 'lastCjkTarget', 'sourceLang']);
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes || !changes.settings || !PL.settings) return;
+      const next = Object.assign({}, globalThis.PL_DEFAULTS, changes.settings.newValue || {});
+      const changed = Object.keys(next).filter((k) => !KEEP_LOCAL.has(k) && JSON.stringify(next[k]) !== JSON.stringify(PL.settings[k]));
+      if (!changed.length) return;
+      changed.forEach((k) => { PL.settings[k] = next[k]; });
+      if (PL.onSettingsSynced) { try { PL.onSettingsSynced(changed); } catch (e) { console.warn('[PaperLens]', e); } }
+    });
+  } catch (e) { /* 沒有 storage 事件的環境（測試台）就算了 */ }
+
   /* 工具列放不下時會換成兩排。下面的版面（兩欄、側欄、提示）都是用 --pl-bar-h 算位置，
      所以工具列實際多高，就把這個值改成多高。 */
   let barRO = null;

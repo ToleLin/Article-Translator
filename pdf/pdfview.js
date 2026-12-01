@@ -812,6 +812,23 @@
     }
   }
 
+  /** 別的分頁改了設定：外觀、對調、Gemini 按鈕、引擎選單跟著更新 */
+  PL.onSettingsSynced = function (changed) {
+    const has = (k) => changed.includes(k);
+    if (has('transFont') || has('transColor') || has('transFontScale')) {
+      document.documentElement.style.setProperty('--pl-trans-font', PL.settings.transFont);
+      if (PL.TextStyle) PL.TextStyle.apply();
+      refitAll();
+    }
+    if (has('swapPanes') && PL.Direction) PL.Direction.refresh();
+    if (has('geminiApiKey') || has('engineOrder') || has('forceEngine')) {
+      if (PL.refreshGeminiButton) PL.refreshGeminiButton();
+      const sel = $('pl-engine');
+      if (sel) sel.value = PL.settings.forceEngine || 'auto';
+    }
+    if (has('syncScroll')) { const b = $('pl-sync'); if (b) b.classList.toggle('pl-on', !!PL.settings.syncScroll); }
+  };
+
   /** 翻譯方向換了（英→中 ⇄ 中→英）：哪些段落要翻要重新判斷，然後重新開始翻 */
   PL.applyTargetLang = function () {
     T.sourceLang = null;
