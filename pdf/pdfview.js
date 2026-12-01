@@ -1665,6 +1665,7 @@
           else if (msg.command === 'export-pdf') doExport();
           else if (msg.command === 'gemini-key') PL.openGeminiDialog();
           else if (msg.command === 'translate-selection') PL.translateSelection();
+          else if (msg.command === 'ask-selection') PL.askSelection();
           else if (msg.command === 'zoom-in') setZoom(doc.zoom * 1.2);
           else if (msg.command === 'zoom-out') setZoom(doc.zoom / 1.2);
           else if (msg.command === 'zoom-reset') setZoom(1);

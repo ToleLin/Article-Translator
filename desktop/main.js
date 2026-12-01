@@ -238,6 +238,35 @@ function hookLinks(wc) {
   });
 }
 
+/** 右鍵選單：桌面版預設什麼都不會跳出來，選了字也沒辦法按右鍵複製 */
+function hookContextMenu(wc, viewer) {
+  wc.on('context-menu', (e, p) => {
+    const sel = (p.selectionText || '').trim();
+    const cmd = (command) => () => wc.send('pl:message', { type: 'pl.command', command });
+    const items = [];
+    if (p.isEditable) {
+      items.push(
+        { label: '剪下', enabled: p.editFlags.canCut, click: () => wc.cut() },
+        { label: '複製', enabled: p.editFlags.canCopy, click: () => wc.copy() },
+        { label: '貼上', enabled: p.editFlags.canPaste, click: () => wc.paste() },
+        { type: 'separator' },
+        { label: '全選', click: () => wc.selectAll() }
+      );
+    } else if (sel) {
+      items.push({ label: '複製', click: () => wc.copy() });
+      if (viewer) {
+        items.push(
+          { type: 'separator' },
+          { label: '翻譯選取的文字', click: cmd('translate-selection') },
+          { label: '問 AI', click: cmd('ask-selection') },
+          { label: '螢光標記', click: cmd('highlight-selection') }
+        );
+      }
+    }
+    if (items.length) Menu.buildFromTemplate(items).popup();
+  });
+}
+
 const frames = new Set();
 let lastFrame = null;
 let tabSeq = 0;
@@ -320,6 +349,7 @@ class TabFrame {
       title: filePath ? baseName(filePath) : NEW_TAB, hasDocument: false
     };
     hookLinks(view.webContents);
+    hookContextMenu(view.webContents, true);
     this.hookKeys(view.webContents);
     view.webContents.on('page-title-updated', (ev) => ev.preventDefault());
     view.setVisible(false);
@@ -466,6 +496,7 @@ function openAux(page, size) {
     backgroundColor: '#ffffff', webPreferences: webPrefs()
   });
   hookLinks(w.webContents);
+  hookContextMenu(w.webContents, false);
   w.loadURL(ORIGIN + '/' + page);
   aux[key] = w;
   return w;

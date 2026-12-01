@@ -1133,7 +1133,10 @@
   }
 
   function scrollToRange(info, range) {
-    // 對應的地方不在畫面上（例如關掉了同步捲動）：把另一欄捲過去
+    // 對應的地方不在畫面上：把另一欄捲過去。
+    // 只在「同步捲動關掉」時才做 —— 同步捲動開著的話，捲另一欄會把使用者正在看的這一欄一起拖走
+    // （放大後、或對應的字在另一欄時，選個字、按個右鍵畫面就跳走）。
+    if (PL.settings && PL.settings.syncScroll && (PL.mode || 'both') === 'both') return;
     const pane = info.side === 'left' ? PL.els.right : PL.els.left;
     const rr = range && range.getBoundingClientRect();
     if (!pane || !rr || !rr.height) return;
@@ -1714,6 +1717,9 @@
   };
 
   /** 問 AI：打開側欄的「問 AI」分頁，把選取的文字設成要問的段落 */
+  /** 右鍵選單「問 AI」：拿目前選取的文字去問 */
+  PL.askSelection = function () { PL.askAI(describeSelection()); };
+
   PL.askAI = function (info) {
     if (!PL.AskAI) return false;
     PL.toggleSidebar(true, 'ai');
@@ -1756,11 +1762,17 @@
   /* ══════════ 事件 ══════════ */
 
   PL.wireAnnotations = function () {
+    let lastSel = '';
     document.addEventListener('mouseup', (e) => {
       if (!PL.active) return;
       if (e.target.closest && e.target.closest('[data-pl-ui]')) return;
+      const btn = e.button;
       setTimeout(() => {
         const info = describeSelection();
+        const key = info ? info.side + ':' + (info.blocks || [info.block]).join(',') + ':' + (info.fullText || info.text) : '';
+        // 右鍵、中鍵：選取沒變就什麼都不做（不然每按一次右鍵，對應標示、查字都重跑一次）
+        if (btn !== 0 && key === lastSel) return;
+        lastSel = key;
         if (!info) { hideSelBar(); clearSync(); return; }
         pendingRange = info;
         showSelBar(info);
@@ -1774,6 +1786,7 @@
 
     document.addEventListener('mousedown', (e) => {
       if (!PL.active) return;
+      if (e.button !== 0) return;          // 右鍵是要開選單（複製），不要把選字工具列和對應標示收掉
       const t = e.target;
       if (t.closest && t.closest('#pl-sel')) return;
       hideSelBar();

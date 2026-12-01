@@ -40,13 +40,17 @@
     if (res.status === 429) { const e = new Error('Google 暫時限流（429）'); e.rateLimited = true; throw e; }
     if (!res.ok) throw new Error('Google(dict) 回應 ' + res.status);
     const data = await res.json();
-    const flat = [];
-    (function walk(v) {
-      if (typeof v === 'string') flat.push(v);
-      else if (Array.isArray(v)) v.forEach(walk);
-    })(data);
-    if (!flat.length) throw new Error('Google(dict) 回傳格式非預期');
-    return flat.join('');
+    // 回傳的樣子：["譯文"]，自動偵測語言時是 [["譯文", "en"]]（第二個是偵測到的語言代碼，不是譯文）
+    const LANG = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
+    const pick = (v) => {
+      if (typeof v === 'string') return v;
+      if (!Array.isArray(v)) return '';
+      if (v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'string' && LANG.test(v[1])) return v[0];
+      return v.map(pick).join('');
+    };
+    const out = pick(data);
+    if (!out) throw new Error('Google(dict) 回傳格式非預期');
+    return out;
   }
 
   async function googleOnce(text, src, tgt) {
