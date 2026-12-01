@@ -570,12 +570,23 @@
 
   function doReproject() {
     const alive = new Map();
+    /* 圖層要跟內容一樣大（放大之後頁面比欄寬還寬，捲到右邊才畫得到）。
+       量之前先把圖層自己縮成 0：它也在這一欄的捲動範圍裡，不縮的話量到的是「上一次的自己」，
+       只會變大不會變小 —— 放大再縮回來之後，就能捲到頁面外面的空白，左右兩欄的同步也跟著算錯。 */
     for (const side in state.sides) {
       const s = state.sides[side];
-      const h = Math.max(s.pane.scrollHeight, s.pane.clientHeight);
-      s.layer.style.height = h + 'px';
-      // 放大之後頁面比欄寬還寬，圖層也要跟著變寬，捲到右邊才畫得到
-      s.layer.style.width = Math.max(s.pane.scrollWidth, s.pane.clientWidth) + 'px';
+      s.layer.style.width = '0px';
+      s.layer.style.height = '0px';
+    }
+    const sizes = {};
+    for (const side in state.sides) {
+      const s = state.sides[side];
+      sizes[side] = [Math.max(s.pane.scrollWidth, s.pane.clientWidth), Math.max(s.pane.scrollHeight, s.pane.clientHeight)];
+    }
+    for (const side in state.sides) {
+      const s = state.sides[side];
+      s.layer.style.width = sizes[side][0] + 'px';
+      s.layer.style.height = sizes[side][1] + 'px';
       s.svg.textContent = '';
       alive.set(side, new Set());
     }
