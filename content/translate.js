@@ -15,6 +15,7 @@
   let io = null;
   let consecutiveFailures = 0;
   let noCache = false;            // 整份重翻（換成 Gemini）期間不讀快取
+  let gen = 0;                    // 翻譯方向每換一次加一；舊的一批結果回來時對不上就丟掉
 
   T.init({
     getSettings: () => PL.settings || globalThis.PL_DEFAULTS,
@@ -182,7 +183,9 @@
   }
 
   async function translateBatch(batch) {
+    const myGen = gen;
     const out = await T.translateCached(batch.map((b) => b.srcText), { noCache });
+    if (myGen !== gen) return;      // 中途換了翻譯方向：這批是舊語言的，不要填進去
     PL.lastEngine = T.lastEngine;
 
     const retry = [];
@@ -197,6 +200,7 @@
     if (retry.length) {
       try {
         const plain = await T.translateCached(retry.map((b) => b.plainText));
+        if (myGen !== gen) return;
         retry.forEach((b, n) => {
           if (plain[n]) renderPlain(b, plain[n]);
           else mark(b, 'error');
@@ -283,7 +287,8 @@
   PL.applyTargetLang = function () {
     if (!PL.active) return;
     queue = []; queued = new Set();
-    T.sourceLang = null;
+    gen++;                          // 還在路上的那一批是舊方向的結果，回來之後作廢
+    T.resetLang();
     PL.sourceLang = null;
     for (const b of PL.blocks) {
       if (!b.right || b.origHTML == null) continue;

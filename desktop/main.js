@@ -269,6 +269,7 @@ function hookContextMenu(wc, viewer) {
 
 const frames = new Set();
 let lastFrame = null;
+let quitting = false;               // 整個程式要結束了：分頁、視窗一個個收掉時不要改「上次開的文件」
 let tabSeq = 0;
 
 /** 這個頁面是哪個視窗的哪個分頁（分頁列本身的話 tab 是 null） */
@@ -281,7 +282,14 @@ function locate(wc) {
   return null;
 }
 const frameOfWindow = (w) => { for (const f of frames) if (f.win === w) return f; return null; };
-const mainFrame = () => (lastFrame && frames.has(lastFrame) ? lastFrame : frames.values().next().value) || new TabFrame();
+function mainFrame() {
+  const f = (lastFrame && frames.has(lastFrame) ? lastFrame : frames.values().next().value);
+  if (f) return f;
+  // 一個視窗都沒有（macOS 關掉視窗後程式還在）：開一個新的，至少要有一個分頁，不然會變成關不掉的空視窗
+  const nf = new TabFrame();
+  nf.addTab(null);
+  return nf;
+}
 
 class TabFrame {
   constructor() {
@@ -307,6 +315,9 @@ class TabFrame {
     this.win.on('closed', () => {
       frames.delete(this);
       if (lastFrame === this) lastFrame = null;
+      // 還有別的視窗開著：「上次開的文件」改記剩下的那個視窗的（不然下次啟動還原的是剛關掉的這個）
+      const rest = frames.values().next().value;
+      if (rest && !quitting) { lastFrame = lastFrame || rest; lastFrame.push(); }
       // 視窗不會自動收掉裡面的頁面，要自己關
       for (const t of this.tabs) { try { t.view.webContents.close(); } catch (e) { /* ignore */ } }
       try { this.strip.webContents.close(); } catch (e) { /* ignore */ }
@@ -463,7 +474,7 @@ class TabFrame {
     }
     if (lastFrame === this || frames.size === 1) {
       const files = this.tabs.filter((x) => x.path).map((x) => x.path);
-      store.session = { files, active: t && t.path ? files.indexOf(t.path) : -1 };
+      store.session = { files, activePath: t && t.path ? t.path : null };
       saveStoreSoon();
     }
   }
@@ -666,9 +677,10 @@ function firstWindow(file) {
   const frame = new TabFrame();
   const last = (store.session && Array.isArray(store.session.files) ? store.session.files : []).filter(isPdf).slice(0, 12);
   if (file || !last.length) { frame.addTab(file || null); return frame; }
-  const want = store.session.active;
   const tabs = last.map((f) => frame.addTab(f, { lazy: true }));
-  frame.activate(tabs[want >= 0 && want < tabs.length ? want : tabs.length - 1]);
+  // 上次停在哪一篇就回到哪一篇（用路徑找：有檔案被搬走時，位置會跟存檔時不一樣）
+  const want = tabs.find((t) => t.path === store.session.activePath);
+  frame.activate(want || tabs[tabs.length - 1]);
   return frame;
 }
 
@@ -682,9 +694,13 @@ if (!app.requestSingleInstanceLock()) {
     else mainFrame().focus();
   });
 
-  app.on('open-file', (e, f) => {          // macOS
+  // macOS：在 Finder 雙擊 PDF。程式還沒準備好（設定還沒讀、第一個視窗還沒開）就先記下來，
+  // 等啟動流程走到開第一個視窗時一起開 —— 不然會先開出一個視窗、接著又被還原的視窗蓋住
+  const openQueue = [];
+  let started = false;
+  app.on('open-file', (e, f) => {
     e.preventDefault();
-    if (app.isReady()) openPath(f); else app.once('ready', () => openPath(f));
+    if (started) openPath(f); else openQueue.push(f);
   });
 
   app.whenReady().then(() => {
@@ -700,13 +716,17 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     buildMenu();
-    firstWindow(pdfFromArgv(process.argv));
+    const initial = [pdfFromArgv(process.argv)].concat(openQueue.splice(0)).filter(isPdf);
+    firstWindow(initial[0] || null);
+    initial.slice(1).forEach(openPath);
+    started = true;
     updater.init({ getStore: () => store, saveSoon: saveStoreSoon });
 
     app.on('activate', () => { if (!frames.size) firstWindow(null); });
   });
 
   app.on('before-quit', () => {
+    quitting = true;
     for (const f of frames) f.closing = true;       // 關閉過程中分頁一個個收掉，不要把「上次開的檔案」清空
     clearTimeout(saveTimer);
     try { saveStoreNow(); } catch (e) { /* ignore */ }

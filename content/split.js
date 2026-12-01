@@ -349,8 +349,6 @@
     btnClose.addEventListener('click', () => PL.deactivate());
     bar.appendChild(btnClose);
 
-    bar.style.flexWrap = 'nowrap';
-    bar.style.overflowX = 'auto';
     document.documentElement.appendChild(bar);
     PL.els.bar = bar;
     if (PL.watchBarHeight) PL.watchBarHeight(bar);

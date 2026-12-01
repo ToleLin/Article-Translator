@@ -121,10 +121,14 @@
   /** 偵測器不能用時的備案：看字本身（假名→日文、諺文→韓文、漢字為主→中文、英文常用字夠多→英文） */
   T.guessLang = function (text) {
     const t = String(text || '').slice(0, 4000);
-    if (/[぀-ヿ]/.test(t)) return 'ja';
-    if (/[가-힯]/.test(t)) return 'ko';
     const han = (t.match(/[一-鿿]/g) || []).length;
     const latin = (t.match(/[A-Za-z]/g) || []).length;
+    // 假名、諺文要有一定的量才算：英文論文裡一個韓文作者名、一個「・」不能把整篇當成韓文／日文
+    const kana = (t.match(/[ぁ-ゖァ-ヺ]/g) || []).length;
+    const hangul = (t.match(/[가-힯]/g) || []).length;
+    const total = han + latin + kana + hangul;
+    if (kana >= 4 && kana > total * 0.05) return 'ja';
+    if (hangul >= 4 && hangul > total * 0.2) return 'ko';
     if (han > latin) return 'zh';
     const words = t.toLowerCase().match(/[a-z]+/g) || [];
     if (words.length >= 12 && words.filter((w) => EN_STOP.has(w)).length / words.length > 0.08) return 'en';
@@ -301,6 +305,16 @@
       send({ type: 'ai.translate', texts, sourceLang: src, targetCode: tgt, targetLang: s.targetLang }),
       timeout, 'Chrome 內建翻譯');
   }
+
+  /** 譯文語言換了（對調翻譯方向）：原文語言、內建翻譯問到的語言組合都要重來 */
+  T.resetLang = function () {
+    T.sourceLang = null;
+    chromeTarget = null;
+    chromeState = 'unknown';
+    probeTries = 0;
+    warmPromise = null;
+    probePromise = null;
+  };
 
   /* ══════════ 對外：翻譯一批字串 ══════════ */
 

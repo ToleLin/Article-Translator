@@ -300,6 +300,7 @@
     setupUpdateCheck();
 
     bindSelect('targetLang');
+    if (/^(zh|ja|ko)/i.test(settings.targetLang) && settings.lastCjkTarget !== settings.targetLang) save({ lastCjkTarget: settings.targetLang });
     bindSelect('sourceLang');
     bindSelect('transFont');
     bindColor();
@@ -369,6 +370,9 @@
 
     // 譯文語言改了要重翻
     $('targetLang').addEventListener('change', async () => {
+      // 記住使用者看的是哪一種中文／日文（改成翻成英文之後，查字、AI 回答、切回來都用它）
+      const v = $('targetLang').value;
+      if (/^(zh|ja|ko)/i.test(v)) save({ lastCjkTarget: v });
       const tabs = await chrome.tabs.query({});
       for (const t of tabs) {
         chrome.tabs.sendMessage(t.id, { type: 'pl.settings', patch: { targetLang: $('targetLang').value }, retranslate: true })

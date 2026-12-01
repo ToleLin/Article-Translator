@@ -401,6 +401,12 @@
     return bar;
   }
 
+  /** 工具列的下緣（工具列可能是兩排，不能寫死 44px） */
+  function barBottom() {
+    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pl-bar-h'));
+    return v > 0 ? v : 44;
+  }
+
   function showSelBar(info) {
     const bar = selBar();
     // 選的是右欄（已經是譯文）就不用再翻
@@ -414,7 +420,7 @@
     let x = r.left + r.width / 2 - w / 2;
     x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
     let y = r.top - bar.offsetHeight - 10;
-    if (y < 50) y = r.bottom + 10;
+    if (y < barBottom() + 6) y = r.bottom + 10;
     bar.style.left = x + 'px';
     bar.style.top = y + 'px';
   }
@@ -505,7 +511,7 @@
     const h = p.offsetHeight || 260;
     let x = Math.min(window.innerWidth - w - 10, Math.max(10, r.left));
     let y = r.bottom + 10;
-    if (y + h > window.innerHeight - 10) y = Math.max(50, r.top - h - 10);
+    if (y + h > window.innerHeight - 10) y = Math.max(barBottom() + 6, r.top - h - 10);
     p.style.left = x + 'px';
     p.style.top = y + 'px';
   }
@@ -1066,6 +1072,10 @@
     }
     const left = side === 'left';
     const selText = left ? U.src : U.tgt, othText = left ? U.tgt : U.src;
+    // 選取頭尾帶到的空白不算（拖曳選字常會多帶一格）：不然會多算一句、框起來的位置也會錯
+    while (us < ue && /\s/.test(selText[us])) us++;
+    while (ue > us && /\s/.test(selText[ue - 1])) ue--;
+    if (ue <= us) return null;
     const X = left ? U.A : U.B, Y = left ? U.B : U.A, link = left ? U.link.a2b : U.link.b2a;
     const [i0, i1] = spanIdx(X, us, ue);
     const j0 = Math.min(link[i0][0], link[i1][0]), j1 = Math.max(link[i0][1], link[i1][1]);
@@ -1074,8 +1084,10 @@
     const rel = ((us + ue) / 2 - selSent[0]) / Math.max(1, selSent[1] - selSent[0]);
 
     const tgtLang = (PL.settings && PL.settings.targetLang) || 'zh-Hant';
-    const srcLang = (globalThis.PLTranslate && PLTranslate.sourceLang && PLTranslate.sourceLang !== 'auto')
-      ? PLTranslate.sourceLang : 'en';
+    let srcLang = (globalThis.PLTranslate && PLTranslate.sourceLang && PLTranslate.sourceLang !== 'auto')
+      ? PLTranslate.sourceLang : (U.srcCjk ? 'zh' : 'en');
+    // 原文是中文（中→英）：只知道是「zh」的話翻譯引擎會給簡體，跟繁體的原文對不起來 → 用使用者自己看的那種中文
+    if (/^zh$/i.test(srcLang)) srcLang = (PL.readerLang && /^zh/i.test(PL.readerLang())) ? PL.readerLang() : 'zh-Hant';
     return {
       U, side, other: left ? 'right' : 'left',
       text: othText, sent, sentIdx: [j0, j1], spans: Y, cjk: left ? U.tgtCjk : U.srcCjk,
@@ -1494,7 +1506,7 @@
     p.style.left = Math.max(10, Math.min(window.innerWidth - w - 10, r.left)) + 'px';
     const h = p.offsetHeight || 220;
     let y = r.bottom + 10;
-    if (y + h > window.innerHeight - 10) y = Math.max(50, r.top - h - 10);
+    if (y + h > window.innerHeight - 10) y = Math.max(barBottom() + 6, r.top - h - 10);
     p.style.top = y + 'px';
   }
 

@@ -831,7 +831,7 @@
 
   /** 翻譯方向換了（英→中 ⇄ 中→英）：哪些段落要翻要重新判斷，然後重新開始翻 */
   PL.applyTargetLang = function () {
-    T.sourceLang = null;
+    T.resetLang();
     langReady = null;
     if (!doc.pdf) return;
     resetQueue();
@@ -982,7 +982,8 @@
     hoverB = b;
     const r = b.right.getBoundingClientRect();
     hoverBtn.style.left = Math.min(window.innerWidth - 30, r.right - 4) + 'px';
-    hoverBtn.style.top = Math.max(48, r.top - 10) + 'px';
+    const barH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pl-bar-h')) || 44;   // 工具列可能是兩排
+    hoverBtn.style.top = Math.max(barH + 4, r.top - 10) + 'px';
     hoverBtn.classList.add('pl-show');
   }
 

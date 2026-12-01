@@ -82,7 +82,8 @@
     else patch.targetLang = PL.settings.lastCjkTarget || 'zh-Hant';
     // 原文語言如果被固定成跟新的目標一樣（例如固定「英文」又要翻成英文），改回自動偵測
     const src = PL.settings.sourceLang;
-    if (src && src !== 'auto' && (src === patch.targetLang || (/^zh/i.test(src) && /^zh/i.test(patch.targetLang)))) patch.sourceLang = 'auto';
+    if (opts && 'restoreSource' in opts) patch.sourceLang = opts.restoreSource;     // 自動換回來：原本固定的原文語言也還原
+    else if (src && src !== 'auto' && (src === patch.targetLang || (/^zh/i.test(src) && /^zh/i.test(patch.targetLang)))) patch.sourceLang = 'auto';
     Object.assign(PL.settings, patch);
     globalThis.PL_saveSettings(patch);
     refresh();
@@ -92,7 +93,7 @@
     const after = translatable();
     if (!(opts && opts.noGuard) && before >= 4 && after < before * 0.15) {
       const tried = dirLabel();
-      toggleDirection({ noGuard: true });
+      toggleDirection({ noGuard: true, restoreSource: src || 'auto' });
       PL.toast('這份文件沒有可以用「' + tried + '」翻的內容，已換回「' + dirLabel() + '」。\n'
         + '（「翻譯 ' + tried + '」是改變翻譯的語言；想把譯文換到左邊，請按「⇄ 左右對調」）', 9000);
       return;
