@@ -54,7 +54,7 @@
       <label for="geminiApiKey">Gemini API 金鑰（選用）</label>
       <input type="password" id="geminiApiKey" placeholder="貼上 Google AI Studio 的免費金鑰，留空代表不用">
       <div class="actions"><button id="testGemini" type="button">測試金鑰</button><span id="geminiResult" class="result"></span></div>
-      <p class="hint">也可以直接在閱讀畫面工具列的「✦ Gemini」按鈕貼上金鑰，一鍵改用 Gemini 翻譯。</p>
+      <p class="hint">也可以直接在閱讀畫面工具列的「✦ AI 金鑰」按鈕貼上金鑰，一鍵改用 Gemini 翻譯。</p>
       <p class="hint">
         到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>
         可以免費申請（有免費額度）。填了之後翻譯品質與 AI 解釋會明顯更好；金鑰只存在這台電腦，不會傳給我們。
@@ -65,6 +65,35 @@
       <label for="geminiModel">Gemini 模型</label>
       <input type="text" id="geminiModel" placeholder="gemini-3.6-flash">
       <p class="hint">gemini-2.0-flash 已於 2026-06-01 停用；舊設定會自動改用 gemini-3.6-flash。</p>
+    </div>
+
+    <div class="field">
+      <label for="claudeApiKey">Claude API 金鑰（選用，付費）</label>
+      <input type="password" id="claudeApiKey" placeholder="貼上 sk-ant- 開頭的金鑰，留空代表不用">
+      <div class="actions"><button id="testClaude" type="button">測試金鑰</button><span id="claudeResult" class="result"></span></div>
+      <p class="hint">
+        Claude API 依用量計費（跟 Claude 的月費訂閱是分開的）：到
+        <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">platform.claude.com/settings/keys</a>
+        註冊、儲值後建立金鑰。金鑰只存在這台電腦，翻譯時直接送到 Anthropic。
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="claudeModel">Claude 模型</label>
+      <select id="claudeModel">
+        <option value="claude-opus-5-5">Claude Opus 5.5（最準確）</option>
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5（較快，費用約一半）</option>
+        <option value="claude-haiku-5-5">Claude Haiku 5.5（最快、最便宜）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="aiProvider">「問 AI」「AI 解釋」用哪一家</label>
+      <select id="aiProvider">
+        <option value="">自動（有哪一家的金鑰就用哪一家，兩家都有時用 Gemini）</option>
+        <option value="gemini">Gemini</option>
+        <option value="claude">Claude</option>
+      </select>
     </div>
 
     <div class="actions">

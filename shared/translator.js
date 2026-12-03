@@ -328,6 +328,7 @@
       order = base;
     }
     if (!s.geminiApiKey) order = order.filter((e) => e !== 'gemini');
+    if (!s.claudeApiKey) order = order.filter((e) => e !== 'claude');
     // 桌面版（Electron）沒有 Chrome 內建翻譯；沒列到的線上引擎補在後面當備援
     if (g.PLDesktop) {
       order = order.filter((e) => e !== 'chrome');

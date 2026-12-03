@@ -444,7 +444,7 @@ html.pl-drawing .pl-pane { user-select: none; }
   position: fixed; left: 50%; top: calc(var(--pl-bar-h) + 8px); transform: translateX(-50%);
   z-index: 2147483610;
   display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
-  max-width: calc(100vw - 24px);
+  width: max-content; max-width: calc(100vw - 24px);      /* 不指定寬度的話最多只有半個畫面寬，工具會擠成兩三排 */
   padding: 5px 8px 5px 4px;
   background: var(--pl-bg); color: var(--pl-fg);
   border: 1px solid var(--pl-line); border-radius: 12px;
@@ -531,7 +531,7 @@ html.pl-drawing .pl-pane { user-select: none; }
 }
 #pl-qt button:not(.pl-x):hover { border-color: var(--pl-accent); color: var(--pl-accent); }
 
-/* ══════════ Gemini 金鑰入口 ══════════ */
+/* ══════════ AI 金鑰入口（Gemini／Claude） ══════════ */
 
 #pl-bar [data-pl-gemini-btn] { font-weight: 600; }
 #pl-bar [data-pl-gemini-btn]:not(.pl-on) { color: #7c3aed; border-color: rgba(124, 58, 237, .35); }
@@ -586,6 +586,12 @@ html.pl-drawing .pl-pane { user-select: none; }
 #pl-gem button.pl-x { border: 0; padding: 2px 6px; color: var(--pl-muted); }
 #pl-gem button[disabled] { opacity: .5; cursor: default; }
 #pl-gem [hidden] { display: none !important; }
+#pl-gem .pl-gem-tabs { display: flex; gap: 6px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--pl-fg) 7%, var(--pl-bg)); }
+#pl-gem .pl-gem-tabs button { flex: 1; border-color: transparent; background: transparent; font-weight: 600; }
+#pl-gem .pl-gem-tabs button small { margin-left: 6px; font-weight: 400; font-size: 11.5px; color: var(--pl-muted); }
+#pl-gem .pl-gem-tabs button.pl-on, #pl-gem .pl-gem-tabs button.pl-on:hover { background: var(--pl-bg); border-color: var(--pl-line); color: #6d28d9; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+#pl-gem .pl-gem-tabs button.pl-has::after { content: " ✓"; color: #15803d; }
+#pl-gem .pl-gem-how b { color: #b45309; }
 
 /* ══════════ 可調整寬度的註解側欄 ══════════ */
 

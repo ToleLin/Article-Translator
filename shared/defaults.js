@@ -13,6 +13,9 @@
     autoFallback: true,
     geminiApiKey: '',               // 選用，留空代表不啟用 gemini 引擎
     geminiModel: 'gemini-3.6-flash', // gemini-2.0-flash 已在 2026-06-01 停用，官方建議改用 3.6-flash
+    claudeApiKey: '',               // 選用，Anthropic 的 Claude API 金鑰（依用量計費）；留空代表不啟用 claude 引擎
+    claudeModel: 'claude-opus-5-5',
+    aiProvider: '',                 // 「問 AI」「AI 解釋」用哪一家：''（有哪家的金鑰就用哪家）／gemini／claude
 
     /* --- 行為 --- */
     autoTranslate: true,            // 開啟對照後自動開始翻譯
@@ -54,7 +57,8 @@
     chrome: { 'zh-Hant': 'zh-Hant', 'zh-Hans': 'zh-Hans', 'en': 'en', 'ja': 'ja', 'ko': 'ko' },
     google: { 'zh-Hant': 'zh-TW',   'zh-Hans': 'zh-CN',   'en': 'en', 'ja': 'ja', 'ko': 'ko' },
     edge:   { 'zh-Hant': 'zh-Hant', 'zh-Hans': 'zh-Hans', 'en': 'en', 'ja': 'ja', 'ko': 'ko' },
-    gemini: { 'zh-Hant': '繁體中文', 'zh-Hans': '简体中文', 'en': 'English', 'ja': '日本語', 'ko': '한국어' }
+    gemini: { 'zh-Hant': '繁體中文', 'zh-Hans': '简体中文', 'en': 'English', 'ja': '日本語', 'ko': '한국어' },
+    claude: { 'zh-Hant': '繁體中文', 'zh-Hans': '简体中文', 'en': 'English', 'ja': '日本語', 'ko': '한국어' }
   };
 
   const LANG_LABEL = {
@@ -69,7 +73,8 @@
     chrome: 'Chrome 內建 AI（免費・離線）',
     edge:   'Edge 翻譯（免費・免金鑰）',
     google: 'Google 翻譯（免費・免金鑰）',
-    gemini: 'Gemini API（需自備免費金鑰）'
+    gemini: 'Gemini API（需自備免費金鑰）',
+    claude: 'Claude API（需自備金鑰・依用量計費）'
   };
 
   const HIGHLIGHT_COLORS = {

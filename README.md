@@ -11,7 +11,7 @@ Chrome 擴充功能。左邊原文、右邊繁體中文，**圖片、表格、�
 |---|---|---|
 | 適合 | 在瀏覽器裡讀期刊網頁、PDF 連結 | 直接開電腦裡的 PDF，像一般 PDF 閱讀器 |
 | 安裝 | 下面「安裝」三步驟 | 下載安裝檔，見[桌面版](#windows-桌面版exe) |
-| 翻譯引擎 | Chrome 內建 AI、Edge／Bing、Google、Gemini | Google、Edge／Bing、Gemini（沒有 Chrome 內建 AI） |
+| 翻譯引擎 | Chrome 內建 AI、Edge／Bing、Google、Gemini、Claude | Google、Edge／Bing、Gemini、Claude（沒有 Chrome 內建 AI） |
 
 完整操作說明看 [使用說明書.md](使用說明書.md)。
 
@@ -37,7 +37,7 @@ Chrome 擴充功能。左邊原文、右邊繁體中文，**圖片、表格、�
 - **翻譯選取的文字**：選字後按「🌐 翻譯」，小視窗顯示譯文、右欄這幾段也一起翻；可以關掉自動翻譯、只翻自己選的段落
 - **選取時兩邊對應**：選英文，右邊對應的中文會亮起來（反過來也一樣）；只選幾個字時標出對應的那幾個字（選「1968」就標「1968」）
 - **📄 原文**：在中文那邊選字，按「原文」看對應的英文原句
-- **💬 問 AI（側欄）**：選一段文字直接問 Gemini（白話解釋、重點整理、為什麼這樣做…），可以連續追問，回答可存成心得
+- **💬 問 AI（側欄）**：選一段文字直接問 AI（Gemini 或 Claude；白話解釋、重點整理、為什麼這樣做…），可以連續追問，回答可存成心得
 - **桌面版分頁**：像瀏覽器一樣一個視窗開多篇文章、點分頁切換，下次啟動自動開回上次的文件
 - **對調**：「⇄」把譯文換到左邊；「英→中／中→英」切換翻譯方向（中文文獻翻成英文）
 - **Mac 桌面版**（.dmg，Intel 與 Apple 晶片通用）
@@ -45,7 +45,7 @@ Chrome 擴充功能。左邊原文、右邊繁體中文，**圖片、表格、�
 - **Aa 譯文外觀**：工具列可以直接換字體、字色、字級
 - PDF 的參考文獻預設保留原文；修正背景翻好的頁面、縮放後的頁面字疊在一起
 - **縮放**：`Ctrl + 滾輪`／觸控板捏合以游標為中心縮放，放大後可左右捲動、兩邊同步
-- **「✦ Gemini」按鈕**：工具列上獨立的入口，貼上 Gemini API 金鑰 → 測試 → 儲存，就改用 Gemini 翻譯（可一鍵用 Gemini 重翻整份）
+- **「✦ AI 金鑰」按鈕**：工具列上獨立的入口，選 Gemini（免費）或 Claude（付費），貼上 API 金鑰 → 測試 → 儲存，就改用它翻譯（可一鍵重翻整份）
 - Gemini 預設模型改為 `gemini-3.6-flash`（`gemini-2.0-flash` 已於 2026-06-01 停用，舊設定會自動換掉）
 
 **標註工具（重新設計）**
@@ -98,7 +98,7 @@ Chrome 每次啟動會跳一個「停用開發人員模式擴充功能」的提�
 
 （Chrome 不允許「載入未封裝項目」的擴充功能自己換掉檔案，所以只能提醒、由你覆蓋。）
 
-三種版本的註解、標註、翻譯快取、設定、Gemini 金鑰都存在自己電腦上，**更新不會不見**。
+三種版本的註解、標註、翻譯快取、設定、AI 金鑰都存在自己電腦上，**更新不會不見**。
 
 > **專案目前是「私人」的**：只有登入、有權限的 GitHub 帳號看得到 Releases，自動更新與新版提醒也查不到新版本（會顯示「找不到公開的發佈版本」）。要讓其他人下載、自動更新，請把專案設成公開：GitHub 專案頁 → **Settings** → 最下面 **Danger Zone** →「Change visibility」→ **Public**。
 
@@ -134,7 +134,7 @@ node tools/version.js patch      # 版本號加一，例如 0.2.1 → 0.2.2
 - 其餘操作（翻譯、標註、便利貼、註解、匯出）跟擴充功能完全一樣
 - 匯出頁多了「**直接存成 PDF 檔**」，不用經過列印視窗
 - 註解、標註、翻譯快取、設定都存在 `%APPDATA%\PaperLens\paperlens-data.json`（「說明 → 關於」會顯示完整路徑）
-- 桌面版沒有 Chrome 內建 AI（那是 Chrome 瀏覽器才有的），翻譯走 Google、Edge／Bing，填了金鑰就多一個 Gemini
+- 桌面版沒有 Chrome 內建 AI（那是 Chrome 瀏覽器才有的），翻譯走 Google、Edge／Bing，填了金鑰就多一個 Gemini／Claude
 
 ### 自己建置
 
@@ -180,12 +180,13 @@ npm run dist:mac   # 在 desktop/dist/ 產生 .dmg（請在 Mac 上執行）
 | **Edge／Bing** | 免費、免金鑰 | 長句品質好；Edge 憑證失效時自動改走 Bing 介面 |
 | **Google 翻譯** | 免費、免金鑰 | 品質穩定，但同一個 IP 大量請求會被暫時限流 |
 | **Gemini API** | 選用 | 到 [aistudio.google.com/apikey](https://aistudio.google.com/apikey) 免費申請金鑰貼進設定頁。學術術語翻得最好，「AI 解釋」也最完整 |
+| **Claude API** | 選用（付費） | 到 [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys) 建立金鑰（依用量計費，跟 Claude 月費訂閱是分開的）。可選 Opus 5.5／Sonnet 5.5／Haiku 5.5；翻譯、「問 AI」、「AI 解釋」都能用 |
 
 翻過的段落會存在本機快取，同一篇再開不會重翻。
 
 ### AI 解釋這段
 
-優先用你填的 Gemini 金鑰。沒填就用 Chrome 內建的 Gemini Nano —— 它只能輸出英文，所以會先寫英文解釋再自動翻成中文，全程免費離線。
+優先用你填的 Gemini 或 Claude 金鑰（兩家都填時可在「✦ AI 金鑰」視窗或設定頁選用哪一家）。沒填就用 Chrome 內建的 Gemini Nano —— 它只能輸出英文，所以會先寫英文解釋再自動翻成中文，全程免費離線。
 
 到設定頁按 **「測試引擎可用性」** 可以一次看到每個引擎現在能不能用、延遲多少。
 
@@ -214,15 +215,16 @@ npm run dist:mac   # 在 desktop/dist/ 產生 .dmg（請在 Mac 上執行）
 - **Chrome 內建 AI**：免費、離線、沒有額度，一般句子大致正確，但專有名詞常直譯（metasurface→「元表面」、meta-diatom→「元矽藻」、nonlocal→「非本地」），長句偶爾重複或漏半句。0.2.0 已改成切句送，漏句會少很多
 - **Google／微軟**：學術句子通順、名詞較準，是一般建議的主力；免費端點同一個網路大量使用時會暫時限流，限流時會自動換下一個
 - **Gemini（自備免費金鑰）**：專有名詞與學術語氣最好，適合重要的論文
+- **Claude（自備金鑰，依用量付費）**：長句、學術語氣很穩；Haiku 5.5 最便宜，Opus 5.5 最準確
 
-有 Gemini 金鑰的話，直接點工具列的「**✦ Gemini**」貼上就能用（桌面版也可以按 `Ctrl+G`）。
+有 Gemini 或 Claude 金鑰的話，直接點工具列的「**✦ AI 金鑰**」貼上就能用（桌面版也可以按 `Ctrl+G`）。
 引擎順序在設定頁用 ▲▼ 調整，或在工具列的引擎選單直接指定。
 
 ---
 
 ## 資料存在哪
 
-全部在本機 `chrome.storage.local`（桌面版是使用者資料夾的一個 JSON 檔）：翻譯快取、螢光筆與心得、手寫標註、便利貼、設定、Gemini 金鑰。沒有任何伺服器、沒有帳號。
+全部在本機 `chrome.storage.local`（桌面版是使用者資料夾的一個 JSON 檔）：翻譯快取、螢光筆與心得、手寫標註、便利貼、設定、AI 金鑰。沒有任何伺服器、沒有帳號。
 
 設定頁可以**匯出全部註解成 JSON**（建議偶爾備份）以及匯入。同一篇文獻的註解用去掉追蹤參數後的網址當索引，所以從不同來源連過去也認得出來。
 
@@ -257,7 +259,7 @@ content/boot.js        入口與訊息處理
 content/overlay.js     手寫標註、文字方塊、便利貼、復原／重做（網頁與 PDF 共用）
 pdf/layout.js          PDF 版面分析：欄、行、段落、上下標、頁首頁尾、跨欄接續（純計算，可在 Node 測）
 pdf/pdfview.js         PDF 對照檢視器：渲染、就地覆蓋譯文、翻譯排程、段落工具、匯出
-shared/remote-engines.js  Google／微軟／Gemini 引擎與分派（擴充功能 background 與桌面版共用）
+shared/remote-engines.js  Google／微軟／Gemini／Claude 引擎與分派（擴充功能 background 與桌面版共用）
 export/                PDF 匯出頁
 options/ popup/        設定頁與彈出視窗
 desktop/               Windows 桌面版（Electron）：main.js 主程序、shim.js 模擬 chrome.* API

@@ -1,8 +1,8 @@
 /* PaperLens — 側邊「問 AI」
  *
- * 選一段文字，直接問 Gemini：「這段在講什麼？」「為什麼要這樣做？」「這個式子的每個符號是什麼？」
+ * 選一段文字，直接問 AI（Gemini 或 Claude）：「這段在講什麼？」「為什麼要這樣做？」「這個式子的每個符號是什麼？」
  * 可以連續追問；回答以選取的段落為主，並附上所在段落與全文節錄當背景，所以前後文對得上。
- * 需要 Gemini 金鑰（工具列的「✦ Gemini」）。對話只留在這次開啟的頁面裡，不會存檔；
+ * 需要 Gemini 或 Claude 金鑰（工具列的「✦ AI 金鑰」）。對話只留在這次開啟的頁面裡，不會存檔；
  * 想留下來的回答按「存成心得」。
  */
 (function () {
@@ -34,8 +34,8 @@
       + '<div class="pl-ai-ctx"><div class="pl-ai-ctxh"><span class="pl-ai-ctxt">問的段落</span><span class="pl-spacer"></span>'
       + '<button class="pl-ai-clearctx" title="不指定段落，改問整篇文章">✕</button></div>'
       + '<div class="pl-ai-ctxbody"></div></div>'
-      + '<div class="pl-ai-key" hidden>問 AI 需要 Gemini 金鑰（Google AI Studio 可以免費申請）。'
-      + '<button class="pl-ai-keybtn">✦ 輸入 Gemini 金鑰</button></div>'
+      + '<div class="pl-ai-key" hidden>問 AI 需要 Gemini 金鑰（Google AI Studio 可以免費申請）或 Claude 金鑰（付費）。'
+      + '<button class="pl-ai-keybtn">✦ 輸入 AI 金鑰</button></div>'
       + '<div class="pl-ai-log"></div>'
       + '<div class="pl-ai-quick"></div>'
       + '<div class="pl-ai-box">'
@@ -77,7 +77,7 @@
     refreshKey();
   }
 
-  function hasKey() { return !!(PL.settings && PL.settings.geminiApiKey); }
+  function hasKey() { return !!(PL.settings && (PL.settings.geminiApiKey || PL.settings.claudeApiKey)); }
   function refreshKey() { if (els.key) els.key.hidden = hasKey(); }
 
   function resetThread() { tok++; busy = false; thread = []; if (els.send) els.send.disabled = false; }
@@ -225,7 +225,7 @@
     if (!q) { els.input.focus(); return; }
     refreshKey();
     if (!hasKey()) {
-      PL.toast('問 AI 需要 Gemini 金鑰');
+      PL.toast('問 AI 需要 Gemini 或 Claude 金鑰');
       if (PL.openGeminiDialog) PL.openGeminiDialog();
       return;
     }

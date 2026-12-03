@@ -6,7 +6,7 @@
  *  - 引擎實作直接 require 共用的 shared/remote-engines.js，跟擴充功能的 background 同一份程式碼
  *
  * 桌面版沒有 Chrome 內建 AI（那是 Chrome 瀏覽器才有的功能），翻譯走 Google／微軟，
- * 有 Gemini 金鑰就多一個選擇。
+ * 有 Gemini 或 Claude 金鑰就多一個選擇。
  *
  * 視窗像瀏覽器一樣有分頁：一個視窗（BaseWindow）最上面是分頁列（一個小網頁），
  * 下面每個分頁各是一個獨立的檢視器（WebContentsView）。切換分頁只是換哪一個顯示出來，
@@ -100,7 +100,7 @@ function settings() {
 /* ══════════ 訊息處理（對應擴充功能 background.js 的 handlers） ══════════ */
 
 let exportPayload = null;
-const NO_AI = '桌面版沒有 Chrome 內建 AI（那是 Chrome 瀏覽器才有的功能），請改用 Google／微軟或 Gemini。';
+const NO_AI = '桌面版沒有 Chrome 內建 AI（那是 Chrome 瀏覽器才有的功能），請改用 Google／微軟、Gemini 或 Claude。';
 
 const handlers = {
   'translate.remote': (msg) => PLRemote.translate(msg, settings()),
@@ -114,11 +114,15 @@ const handlers = {
     if (!msg.key) throw new Error('請先貼上金鑰');
     return PLRemote.geminiTest(msg.key, msg.model, globalThis.PL_mapLang('gemini', msg.targetLang || settings().targetLang));
   },
+  'claude.test': (msg) => {
+    if (!msg.key) throw new Error('請先貼上金鑰');
+    return PLRemote.claudeTest(msg.key, msg.model, globalThis.PL_mapLang('claude', msg.targetLang || settings().targetLang));
+  },
   'ai.detect': () => ({ lang: null }),
   'ai.probe': () => ({ where: 'desktop', translator: 'unsupported', languageModel: 'unsupported', tried: [] }),
   'ai.warm': () => { throw new Error(NO_AI); },
   'ai.translate': () => { throw new Error(NO_AI); },
-  'ai.explain': async (msg) => ({ text: await PLRemote.explain(msg.text, msg.context, settings()), via: 'gemini' }),
+  'ai.explain': async (msg) => ({ text: await PLRemote.explain(msg.text, msg.context, settings()), via: PLRemote.aiProvider(settings()) || 'gemini' }),
   'settings.get': () => settings(),
   'settings.set': (msg) => {
     store.settings = Object.assign({}, store.settings || {}, msg.patch || {});
@@ -597,7 +601,7 @@ function buildMenu() {
         { role: 'recentDocuments', label: '最近開啟' },
         { type: 'separator' },
         { label: '翻譯全文', accelerator: 'CmdOrCtrl+T', click: cmd('translate-all') },
-        { label: '使用 Gemini 翻譯（輸入金鑰）…', accelerator: 'CmdOrCtrl+G', click: cmd('gemini-key') },
+        { label: '使用 AI 翻譯（輸入 Gemini／Claude 金鑰）…', accelerator: 'CmdOrCtrl+G', click: cmd('gemini-key') },
         { label: '匯出左右對照 PDF…', accelerator: 'CmdOrCtrl+E', click: cmd('export-pdf') },
         ...(mac ? [] : [
           { type: 'separator' },

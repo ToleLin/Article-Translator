@@ -179,26 +179,49 @@
     rows.forEach(stats);
     rows.sort((a, b) => a.base - b.base);
 
-    /* 第二輪：抬得特別高的上標（作者後面的 ¹,²）、壓得特別低的下標，
-       可能自己成了一列。緊貼著某一列的字、而且明顯比較小，就掛回那一列。 */
+    /* 第二輪：抬得特別高的上標（作者後面的 ¹,²、行距很密的期刊裡的引用編號）、壓得特別低的下標，
+       可能自己成了一列，或是被上一列撿走。緊貼著某一列的字、而且明顯比較小，就掛到「位置最像上下標」的那一列。
+
+       只看「在不在附近」會掛錯：行距很密時，下一行的引用編號離上一行的基線也很近，
+       舊版一律先試上面那一列，編號就變成上一行的下標，譯文裡出現「₁3–」「₂₀₋₂₇」這種亂碼，
+       那一行還會因此被切成獨立的一小塊。現在多看兩件事：
+       (1) 真正的那一列會在上下標的位置留空位；別列的字是直接從它上面／下面寫過去的。
+       (2) 相對基線的位置：上標在基線上方 0.08～0.85 個字高、下標在基線下方 0.75 個字高以內，
+           兩列都說得通時選比較貼近的（上標優先）。 */
+    const scriptFit = (it, R) => {
+      if (R.h < 1.18 * it.h) return Infinity;
+      const w = Math.max(0.1, it.x1 - it.x0);
+      let near = false;
+      for (const o of R.items) {
+        if (o === it || o.h < 1.18 * it.h) continue;
+        if (Math.min(o.x1, it.x1) - Math.max(o.x0, it.x0) > 0.4 * w) return Infinity;      // 這一列在這個位置有字
+        if (Math.abs(it.x0 - o.x1) <= 1.2 * R.h || Math.abs(o.x0 - it.x1) <= 1.2 * R.h) near = true;
+      }
+      if (!near) return Infinity;
+      const d = (R.base - it.base) / R.h;          // > 0：比這一列的基線高
+      if (d >= 0.08 && d <= 0.85) return d / 0.85;
+      if (d < 0.08 && d >= -0.75) return 0.25 + Math.max(0, -d) / 0.75;
+      return Infinity;
+    };
+    const moves = [];
     for (let k = 0; k < rows.length; k++) {
       const r = rows[k];
       if (r.items.length > 12) continue;
-      const keep = [];
       for (const it of r.items) {
-        const c = it.base - 0.35 * it.h;
-        let host = null;
+        let host = null, best = scriptFit(it, r) - 0.05;      // 留在原地也算一個選項，別處要明顯更好才搬
         for (let j = Math.max(0, k - 3); j <= Math.min(rows.length - 1, k + 3); j++) {
           const R = rows[j];
-          if (R === r || R.h < 1.18 * it.h) continue;
-          if (c < R.base - 1.1 * R.h || c > R.base + 0.5 * R.h) continue;
-          const near = R.items.some((o) => o.h >= 1.18 * it.h
-            && (Math.abs(it.x0 - o.x1) <= 1.2 * R.h || Math.abs(o.x0 - it.x1) <= 1.2 * R.h));
-          if (near) { host = R; break; }
+          if (R === r) continue;
+          const f = scriptFit(it, R);
+          if (f < best) { best = f; host = R; }
         }
-        if (host) host.items.push(it); else keep.push(it);
+        if (host) moves.push([it, r, host]);
       }
-      r.items = keep;
+    }
+    // 全部決定好再搬：邊看邊搬的話，後面的字會拿到已經被改過的列來比
+    for (const [it, from, to] of moves) {
+      from.items.splice(from.items.indexOf(it), 1);
+      to.items.push(it);
     }
     const out = rows.filter((r) => r.items.length);
     out.forEach(stats);
@@ -212,7 +235,11 @@
 
   function findGutters(rows, W) {
     const gaps = [];
+    // 圖裡的小字（座標軸刻度、圖例）不算：它們之間的空隙跟版面分幾欄無關，
+    // 算進去會在圖的下方多出一條假的欄線，把圖說、表格標題從中間切開
+    const pageH = wmedian(rows.map((r) => [r.h, r.items.reduce((n, i) => n + i.str.trim().length, 0)])) || 0;
     for (const r of rows) {
+      if (r.h < 0.7 * pageH) continue;
       let end = -Infinity, endH = 0, last = null;
       for (const it of r.items) {
         if (end > -Infinity) {
@@ -396,6 +423,41 @@
     return { items, x0, x1, top, bottom, base, h, text: joinItems(items, h) };
   }
 
+  /**
+   * 首字放大（drop cap）：段落第一個字母放大成兩三行高，基線對齊第二或第三行，
+   * 所以會被算進那一行 →「he design … date back to T microwave devices」。
+   * 把它搬回它旁邊最上面那一行的開頭，並記下它的位置（蓋掉原文時要一起蓋）。
+   */
+  function fixDropCaps(lines) {
+    for (let k = 0; k < lines.length; k++) {
+      const l = lines[k];
+      const c = l.items[0];
+      if (!c || !/^\p{Lu}$/u.test(c.str.trim())) continue;
+      const rest = l.items.slice(1);
+      const small = rest.length ? wmedian(rest.map((i) => [i.h, Math.max(1, i.str.trim().length)])) : 0;
+      let t = null;
+      for (const o of lines) {
+        if (o === l || o.col !== l.col || o.cap) continue;
+        if (c.h < 1.5 * o.h || (small && c.h < 1.5 * small)) continue;
+        if (o.base >= c.base - 0.2 * o.h || c.base - o.base > 1.1 * c.h) continue;       // 要在大字的高度範圍內、而且在上面
+        if (o.x0 < c.x1 - 0.6 * o.h || o.x0 > c.x1 + 1.6 * o.h) continue;                // 緊接在大字右邊
+        if (!t || o.base < t.base) t = o;
+      }
+      if (!t) continue;
+      const letter = c.str.trim();
+      t.text = letter + (/^\p{Ll}/u.test(t.text) ? '' : ' ') + t.text;
+      t.cap = { x0: c.x0, x1: c.x1, top: c.base - 0.78 * c.h, bottom: c.base + 0.04 * c.h, base: c.base, h: c.h };
+      if (rest.length) {
+        const nl = makeLine(rest);
+        nl.col = l.col;
+        lines[k] = nl;
+      } else {
+        lines.splice(k, 1);
+        k--;
+      }
+    }
+  }
+
   function joinItems(items, h) {
     let s = '', prevEnd = null, prevScript = false;
     for (const it of items) {
@@ -470,7 +532,12 @@
 
     if (LIST_RE.test(f.text) && f.x0 <= B.lines[0].x0 + tol) return true;   // 新的清單項目
 
-    if (B.lines.length === 1) {
+    const cap = B.lines[0].cap;
+    if (cap) {
+      // 首字放大：旁邊那幾行都往右縮，大字底下的行才回到欄邊
+      const after = B.lines.find((l) => l.base > cap.base + 0.3 * h);
+      if (after ? Math.abs(f.x0 - after.x0) > tol : (f.x0 < cap.x0 - tol || f.x0 > L.x0 + tol)) return true;
+    } else if (B.lines.length === 1) {
       const dx = f.x0 - L.x0;
       if (dx < -tol) {                           // 第一行縮排、第二行回到欄邊：正常段落
         if (-dx > 4.5 * h && !isCentered(L, f, h)) return true;
@@ -526,6 +593,37 @@
       }
     }
     return blocks;
+  }
+
+  /**
+   * 橫跨兩欄的段落（摘要），最後一行很短的話只落在左欄的範圍裡，會被當成左欄的一小塊：
+   * 譯文少了最後幾個字，那幾個字自己縮成很小的一行。接回上面那一段。
+   */
+  function absorbTails(blocks) {
+    const out = [];
+    for (const S of blocks) {
+      let host = null;
+      if (S.lines.length === 1 && S.col >= 0) {
+        const f = S.lines[0];
+        for (const W of blocks) {
+          if (W === S || W.col !== -1) continue;
+          const L = W.lines[W.lines.length - 1];
+          const d = f.base - L.base;
+          if (Math.abs(L.h - f.h) > 0.1 * L.h) continue;
+          if (W.lines.length >= 2) {
+            if (d < W.pitch * 0.7 - 0.6 || d > W.pitch * 1.3 + 0.6) continue;
+          } else if (d < 0.9 * L.h || d > 1.6 * L.h || L.text.length < 60) {
+            continue;                                    // 只有一行的：要夠長（圖說、表格標題），短的是標題
+          }
+          if (Math.abs(f.x0 - W.lines[Math.min(1, W.lines.length - 1)].x0) > 0.6 * L.h || f.x1 > W.x1 + 0.6 * L.h) continue;
+          if (L.x1 < W.x1 - 3 * L.h || ENDS_SENTENCE.test(L.text)) continue;        // 上一行已經是段尾
+          host = W;
+          break;
+        }
+      }
+      if (host) addLine(host, S.lines[0]); else out.push(S);
+    }
+    return out;
   }
 
   /** 只看水平填滿率：段落每一行都寫到接近全寬；行距再大（雙倍行距的手稿）也不影響 */
@@ -632,7 +730,8 @@
     return out;
   }
 
-  const ENDS_SENTENCE = /[.!?。！？:：;；]["”’)\]]*$/;
+  // 句尾後面可以跟著引用編號的上標（demonstrated.⁵⁷）
+  const ENDS_SENTENCE = /[.!?。！？:：;；]["”’)\]]*[⁰¹²³⁴-⁹⁺⁻⁽⁾,–-]*$/;
 
   /* ══════════ 參考文獻 ══════════
      標成 b.ref，檢視器預設不翻：作者名、期刊名翻了反而錯，而且中文常常塞不下、跟下一條疊在一起。
@@ -714,6 +813,7 @@
           lines.push(l);
         }
       }
+      fixDropCaps(lines);
       return { page: p, items, rows, gutters, lines };
     });
 
@@ -747,7 +847,7 @@
         (junk ? running : rest).push(l);
       }
       const blocks = [];
-      for (const B of buildBlocks(rest, bodyH)) {
+      for (const B of absorbTails(buildBlocks(rest, bodyH))) {
         // 表格的一欄、圖例：一堆長短差很多的短行，硬接成段落只會翻成一團。拆回一行一塊
         if (B.lines.length >= 3 && isSparse(B)) {
           for (const l of B.lines) blocks.push({ col: B.col, lines: [l], x0: l.x0, x1: l.x1, top: l.top, bottom: l.bottom, pitch: 0 });
@@ -763,6 +863,8 @@
         for (const l of b.lines) b.text = joinPieces(b.text, l.text, vocab);
         b.text = b.text.replace(/\s+/g, ' ').trim();
         b.h = wmedian(b.lines.map((l) => [l.h, Math.max(1, l.text.length)]));
+        const cap = b.lines[0].cap;
+        if (cap) { b.x0 = Math.min(b.x0, cap.x0); b.top = Math.min(b.top, cap.top); b.bottom = Math.max(b.bottom, cap.bottom); }
         b.skip = b.running ? 'running'
           : !/\p{L}{2,}/u.test(b.text) ? 'empty'
             : looksLikeMath(b.text) ? 'math' : null;
@@ -840,6 +942,19 @@
         if (A.next || B.prev || ENDS_SENTENCE.test(A.text) || !/^[a-z]/.test(B.text)) continue;
         if (Math.abs(A.h - B.h) > 0.08 * A.h) continue;
         if (B.top - A.bottom > 1.5 * A.h || B.top < A.top) continue;
+        // 行距、左右邊界都接得上：其實就是同一段被誤切成兩塊，直接併回一塊（一個方塊排版才自然）；
+        // 邊界對不上的（繞過圖示的文字）才用「串起來一起翻、再切回各自的方塊」
+        const la = A.lines[A.lines.length - 1], fb = B.lines[0];
+        const pitch = A.pitch || B.pitch || 1.25 * A.h;
+        const d = fb.base - la.base;
+        if (!A.prev && !B.next && d <= pitch * 1.3 + 0.6 && d >= pitch * 0.7 - 0.6
+          && Math.abs(fb.x0 - la.x0) <= 0.6 * A.h && la.x1 >= Math.max(A.x1, B.x1) - 3 * A.h) {
+          for (const l of B.lines) addLine(A, l);
+          A.text = joinPieces(A.text, B.text, vocab).replace(/\s+/g, ' ').trim();
+          pg.blocks.splice(i, 1);
+          i--;
+          continue;
+        }
         link(A, B);
       }
 
@@ -889,7 +1004,10 @@
     for (let k = 0; k < weights.length - 1; k++) {
       acc += weights[k];
       const ideal = Math.round(text.length * acc / total);
-      const win = Math.max(6, Math.round(text.length * 0.12));
+      // 切點可以為了落在標點後面而挪動，但挪動的範圍不能超過相鄰兩塊裡比較小那一塊的一半：
+      // 不然只有一行的小塊會為了湊到句號而拿到一整句，字縮得很小、疊在一起
+      const share = (w) => text.length * w / total;
+      const win = Math.max(2, Math.round(Math.min(text.length * 0.12, 0.5 * Math.min(share(weights[k]), share(weights[k + 1])))));
       let best = -1, bestScore = -Infinity;
       for (let i = Math.max(start + 1, ideal - win); i <= Math.min(text.length - 1, ideal + win); i++) {
         const prev = text[i - 1], ch = text[i];

@@ -150,9 +150,10 @@ const handlers = {
   async 'ai.explain'(msg) {
     const s = await PL_loadSettings();
 
-    // 有 Gemini 金鑰就直接請它用目標語言回答，品質最好
-    if (s.geminiApiKey) {
-      try { return { text: await remoteExplain(msg.text, msg.context, s), via: 'gemini' }; }
+    // 有 Gemini／Claude 金鑰就直接請它用目標語言回答，品質最好
+    const ai = PLRemote.aiProvider(s);
+    if (ai) {
+      try { return { text: await remoteExplain(msg.text, msg.context, s), via: ai }; }
       catch (e) { /* 掉到內建模型 */ }
     }
 
@@ -172,18 +173,24 @@ const handlers = {
       return { text: en + '\n\n（Chrome 內建模型只能輸出英文，而目前所有翻譯引擎都不通，所以這裡先給英文。）', via: 'chrome' };
     }
 
-    return { text: await remoteExplain(msg.text, msg.context, s), via: 'gemini' };
+    return { text: await remoteExplain(msg.text, msg.context, s), via: ai || 'gemini' };
   },
 
   async 'translate.remote'(msg) {
     return remoteTranslate(msg);
   },
 
-  // 「✦ Gemini」視窗的「測試金鑰」：金鑰還沒儲存，所以直接帶在訊息裡
+  // 「✦ AI 金鑰」視窗的「測試金鑰」：金鑰還沒儲存，所以直接帶在訊息裡
   async 'gemini.test'(msg) {
     const s = await PL_loadSettings();
     if (!msg.key) throw new Error('請先貼上金鑰');
     return PLRemote.geminiTest(msg.key, msg.model, PL_mapLang('gemini', msg.targetLang || s.targetLang));
+  },
+
+  async 'claude.test'(msg) {
+    const s = await PL_loadSettings();
+    if (!msg.key) throw new Error('請先貼上金鑰');
+    return PLRemote.claudeTest(msg.key, msg.model, PL_mapLang('claude', msg.targetLang || s.targetLang));
   },
 
   async 'settings.get'() {

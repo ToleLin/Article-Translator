@@ -3,7 +3,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   // 桌面版沒有 Chrome 內建 AI
-  const ALL_ENGINES = globalThis.PLDesktop ? ['google', 'edge', 'gemini'] : ['chrome', 'edge', 'google', 'gemini'];
+  const ALL_ENGINES = globalThis.PLDesktop ? ['google', 'edge', 'gemini', 'claude'] : ['chrome', 'edge', 'google', 'gemini', 'claude'];
 
   let settings = null;
 
@@ -59,7 +59,7 @@
       name.textContent = globalThis.PL_ENGINE_LABEL[row.key];
       li.appendChild(name);
 
-      if (row.key === 'gemini' && !settings.geminiApiKey) {
+      if ((row.key === 'gemini' && !settings.geminiApiKey) || (row.key === 'claude' && !settings.claudeApiKey)) {
         const tag = document.createElement('span');
         tag.className = 'tag';
         tag.textContent = '需填金鑰';
@@ -170,7 +170,7 @@
     }
 
     // 遠端引擎
-    for (const eng of ['edge', 'google'].concat(settings.geminiApiKey ? ['gemini'] : [])) {
+    for (const eng of ['edge', 'google'].concat(settings.geminiApiKey ? ['gemini'] : [], settings.claudeApiKey ? ['claude'] : [])) {
       try {
         const t0 = performance.now();
         const r = await send({
@@ -320,6 +320,15 @@
 
     bindText('geminiApiKey');
     bindText('geminiModel');
+    bindText('claudeApiKey');
+    // 在「✦ AI 金鑰」視窗填過自訂模型名稱的話，選單裡補上這一項
+    if (settings.claudeModel && ![...$('claudeModel').options].some((o) => o.value === settings.claudeModel)) {
+      const o = document.createElement('option');
+      o.value = o.textContent = settings.claudeModel;
+      $('claudeModel').appendChild(o);
+    }
+    bindSelect('claudeModel');
+    bindSelect('aiProvider');
 
     bindRange('transFontScale', (v) => Math.round(Number(v) * 100) + '%');
     bindRange('transLineHeight', (v) => Number(v).toFixed(2));
@@ -342,6 +351,21 @@
         out.textContent = '✗ ' + (e.message || e);
       }
       $('testGemini').disabled = false;
+    });
+
+    $('testClaude').addEventListener('click', async () => {
+      const out = $('claudeResult');
+      const key = $('claudeApiKey').value.trim();
+      if (!key) { out.textContent = '請先貼上金鑰'; return; }
+      $('testClaude').disabled = true;
+      out.textContent = '測試中…';
+      try {
+        const r = await send({ type: 'claude.test', key, model: $('claudeModel').value || settings.claudeModel, targetLang: settings.targetLang });
+        out.textContent = '✓ 可以用（' + (r.ms / 1000).toFixed(1) + ' 秒）：' + String(r.sample).slice(0, 50);
+      } catch (e) {
+        out.textContent = '✗ ' + (e.message || e);
+      }
+      $('testClaude').disabled = false;
     });
 
     $('clearCache').addEventListener('click', async () => {

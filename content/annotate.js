@@ -376,7 +376,7 @@
     bar.appendChild(bAI);
 
     // 針對這段向 AI 提問（側欄，可以連續追問）
-    const bAsk = PL.el('button', { class: 'pl-sel-ask', text: '💬 問 AI', title: '針對選取的文字向 AI（Gemini）提問' });
+    const bAsk = PL.el('button', { class: 'pl-sel-ask', text: '💬 問 AI', title: '針對選取的文字向 AI（Gemini／Claude）提問' });
     bAsk.addEventListener('mousedown', (e) => e.preventDefault());
     bAsk.addEventListener('click', () => {
       if (!pendingRange) return;
@@ -1002,7 +1002,7 @@
             if (!forward || !globalThis.PLTranslate) continue;
             t = (await PLTranslate.translateWith('chrome', [text]))[0];
           } else {
-            if (engine === 'gemini' && !(PL.settings && PL.settings.geminiApiKey)) continue;
+            if (noKey(engine)) continue;
             const res = await PL.send({ type: 'translate.remote', engine, texts: [text], sourceLang: from, targetLang: to });
             t = res && res.result && res.result[0];
           }
@@ -1234,7 +1234,7 @@
       const order = [];
       [prefer, 'google', 'edge'].forEach((e) => { if (e && e !== 'chrome' && !order.includes(e)) order.push(e); });
       for (const engine of order) {
-        if (engine === 'gemini' && !(PL.settings && PL.settings.geminiApiKey)) continue;
+        if (noKey(engine)) continue;
         try {
           const res = await PL.send({ type: 'translate.remote', engine, texts: missing, sourceLang: from, targetLang: to });
           if (!res || !res.result) continue;
@@ -1349,6 +1349,12 @@
   /* ══════════ 翻譯選取的文字 ══════════ */
 
   let qt = null, qtState = null;
+
+  /** Gemini／Claude 要自備金鑰：還沒填就跳過 */
+  function noKey(e) {
+    const f = { gemini: 'geminiApiKey', claude: 'claudeApiKey' }[e];
+    return !!f && !(PL.settings && PL.settings[f]);
+  }
 
   function engineLabel(k) {
     if (k === 'cache') return '快取';
@@ -1525,8 +1531,8 @@
     const sel = p.querySelector('.pl-qt-eng');
     sel.textContent = '';
     sel.appendChild(PL.el('option', { value: '', text: '換引擎再翻…' }));
-    const engines = globalThis.PLDesktop ? ['google', 'edge', 'gemini'] : ['chrome', 'edge', 'google', 'gemini'];
-    engines.filter((e) => e !== 'gemini' || (PL.settings && PL.settings.geminiApiKey))
+    const engines = globalThis.PLDesktop ? ['google', 'edge', 'gemini', 'claude'] : ['chrome', 'edge', 'google', 'gemini', 'claude'];
+    engines.filter((e) => !noKey(e))
       .forEach((e) => sel.appendChild(PL.el('option', { value: e, text: engineLabel(e) })));
 
     placeQt(p, info);
@@ -1557,7 +1563,7 @@
     const head = PL.el('header');
     const tabs = PL.el('div', { class: 'pl-tabs' });
     const tTr = PL.el('button', { class: 'pl-tab', 'data-tab': 'tr', text: '🔤 查字', title: '查字・翻譯：查單字、翻一句話，不會動到文章' });
-    const tAi = PL.el('button', { class: 'pl-tab', 'data-tab': 'ai', text: '💬 問 AI', title: '針對選取的段落向 AI（Gemini）提問' });
+    const tAi = PL.el('button', { class: 'pl-tab', 'data-tab': 'ai', text: '💬 問 AI', title: '針對選取的段落向 AI（Gemini／Claude）提問' });
     const tNotes = PL.el('button', { class: 'pl-tab', 'data-tab': 'notes', text: '📝 註解', title: '我的註解' });
     tabs.append(tTr, tAi, tNotes);
     tabs.addEventListener('click', (e) => {

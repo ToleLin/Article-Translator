@@ -498,13 +498,17 @@
   }
 
   function maskRects(blk, scale, box) {
-    return blk.lines.map((l) => ({
+    const rect = (l, bg) => ({
       x: (l.x0 - 0.15 * l.h) * scale - (box ? box.x : 0),
       y: (l.top - 0.05 * l.h) * scale - (box ? box.y : 0),
       w: (l.x1 - l.x0 + 0.3 * l.h) * scale,
       h: (l.bottom - l.top + 0.1 * l.h) * scale,
-      bg: l.bg || 'rgb(255,255,255)'
-    }));
+      bg: bg || 'rgb(255,255,255)'
+    });
+    const out = blk.lines.map((l) => rect(l, l.bg));
+    // 首字放大的那個大字母不在任何一行裡，要另外蓋掉
+    for (const l of blk.lines) if (l.cap) out.push(rect({ x0: l.cap.x0, x1: l.cap.x1, top: l.cap.top, bottom: l.cap.bottom, h: l.h }, l.bg));
+    return out;
   }
 
   function buildTransLayer(p, scale) {
@@ -812,7 +816,7 @@
     }
   }
 
-  /** 別的分頁改了設定：外觀、對調、Gemini 按鈕、引擎選單跟著更新 */
+  /** 別的分頁改了設定：外觀、對調、AI 金鑰按鈕、引擎選單跟著更新 */
   PL.onSettingsSynced = function (changed) {
     const has = (k) => changed.includes(k);
     if (has('transFont') || has('transColor') || has('transFontScale')) {
@@ -821,7 +825,7 @@
       refitAll();
     }
     if (has('swapPanes') && PL.Direction) PL.Direction.refresh();
-    if (has('geminiApiKey') || has('engineOrder') || has('forceEngine')) {
+    if (has('geminiApiKey') || has('claudeApiKey') || has('aiProvider') || has('engineOrder') || has('forceEngine')) {
       if (PL.refreshGeminiButton) PL.refreshGeminiButton();
       const sel = $('pl-engine');
       if (sel) sel.value = PL.settings.forceEngine || 'auto';
@@ -1054,7 +1058,7 @@
     bCmp.addEventListener('click', async () => {
       bCmp.disabled = true;
       list.textContent = '';
-      const engines = engineList().filter((e) => e !== 'gemini' || PL.settings.geminiApiKey);
+      const engines = engineList().filter((e) => !KEY_OF[e] || PL.settings[KEY_OF[e]]);
       await ensureLang();
       await Promise.all(engines.map(async (eng) => {
         const txt = PL.el('div', { class: 'pl-txt', text: '翻譯中…' });
@@ -1155,7 +1159,9 @@
   /* ══════════ 工具列與互動 ══════════ */
 
   /** 桌面版沒有 Chrome 內建 AI（那是 Chrome 瀏覽器才有的功能） */
-  const engineList = () => (globalThis.PLDesktop ? ['google', 'edge', 'gemini'] : ['chrome', 'edge', 'google', 'gemini']);
+  const engineList = () => (globalThis.PLDesktop ? ['google', 'edge', 'gemini', 'claude'] : ['chrome', 'edge', 'google', 'gemini', 'claude']);
+  /** 要自備金鑰的引擎 → 金鑰存在設定的哪一欄 */
+  const KEY_OF = { gemini: 'geminiApiKey', claude: 'claudeApiKey' };
 
   function wireBar() {
     const styleBtn = $('pl-style-btn');
@@ -1167,10 +1173,11 @@
     });
     engine.value = PL.settings.forceEngine || 'auto';
     engine.addEventListener('change', () => {
-      if (engine.value === 'gemini' && !PL.settings.geminiApiKey) {
-        // 還沒有金鑰就選 Gemini：直接打開金鑰視窗
+      if (KEY_OF[engine.value] && !PL.settings[KEY_OF[engine.value]]) {
+        // 還沒有金鑰就選 Gemini／Claude：直接打開金鑰視窗
+        const which = engine.value;
         engine.value = PL.settings.forceEngine || 'auto';
-        PL.openGeminiDialog();
+        PL.openAiDialog(which);
         return;
       }
       PL.settings.forceEngine = engine.value === 'auto' ? null : engine.value;

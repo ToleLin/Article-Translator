@@ -260,15 +260,17 @@
 
     const engine = PL.el('select', { id: 'pl-engine', title: '翻譯引擎' });
     engine.appendChild(PL.el('option', { value: 'auto', text: '自動（依序備援）' }));
-    ['chrome', 'edge', 'google', 'gemini'].forEach((k) => {
+    ['chrome', 'edge', 'google', 'gemini', 'claude'].forEach((k) => {
       engine.appendChild(PL.el('option', { value: k, text: globalThis.PL_ENGINE_LABEL[k] }));
     });
     engine.value = PL.settings.forceEngine || 'auto';
     engine.addEventListener('change', () => {
-      if (engine.value === 'gemini' && !PL.settings.geminiApiKey && PL.openGeminiDialog) {
-        // 還沒有金鑰就選 Gemini：直接打開金鑰視窗
+      const need = { gemini: 'geminiApiKey', claude: 'claudeApiKey' }[engine.value];
+      if (need && !PL.settings[need] && PL.openAiDialog) {
+        // 還沒有金鑰就選 Gemini／Claude：直接打開金鑰視窗
+        const which = engine.value;
         engine.value = PL.settings.forceEngine || 'auto';
-        PL.openGeminiDialog();
+        PL.openAiDialog(which);
         return;
       }
       PL.settings.forceEngine = engine.value === 'auto' ? null : engine.value;
@@ -277,7 +279,7 @@
     });
     bar.appendChild(engine);
 
-    // 獨立的 Gemini 入口：貼上金鑰就能改用 Gemini 翻譯
+    // 獨立的 AI 金鑰入口：貼上 Gemini／Claude 金鑰就能改用 AI 翻譯
     if (PL.makeGeminiButton) bar.appendChild(PL.makeGeminiButton());
     if (PL.Direction) bar.appendChild(PL.Direction.makeDirButton());
 
@@ -327,7 +329,7 @@
     bar.appendChild(btnLook);
     PL.els.lookupBtn = btnLook;
 
-    const btnAsk = PL.el('button', { id: 'pl-askbtn', text: '問 AI', title: '問 AI：針對選取的段落向 Gemini 提問' });
+    const btnAsk = PL.el('button', { id: 'pl-askbtn', text: '問 AI', title: '問 AI：針對選取的段落向 Gemini／Claude 提問' });
     btnAsk.addEventListener('click', () => PL.toggleSidebar(undefined, 'ai'));
     bar.appendChild(btnAsk);
     PL.els.askBtn = btnAsk;

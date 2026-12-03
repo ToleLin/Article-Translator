@@ -18,7 +18,7 @@
       onMessage: { addListener: (fn) => listeners.push(fn) },
 
       sendMessage(msg, cb) {
-        (async () => {
+        const p = (async () => {
           switch (msg && msg.type) {
             case 'ai.detect': return { lang: 'en' };
             case 'ai.probe': return { where: 'testbed', translator: 'unsupported', languageModel: 'unsupported' };
@@ -40,6 +40,9 @@
             case 'gemini.test':
               if (/^AIza/.test(msg.key || '')) return { ms: 420, sample: '超表面把不同顏色的光導向晶片上的不同位置。', model: msg.model };
               throw new Error('Gemini 金鑰無效或已過期：請確認有完整複製（通常是 AIza 開頭、約 39 個字）');
+            case 'claude.test':
+              if (/^sk-ant-/.test(msg.key || '')) return { ms: 900, sample: '超表面把不同顏色的光導向晶片上的不同位置。', model: msg.model };
+              throw new Error('Claude 金鑰無效或已停用：請確認有完整複製（sk-ant- 開頭的一長串）');
             case 'ai.explain': return { text: '重點：測試用的假解釋。\n細節：這是 testbed。\n名詞：無', via: 'testbed' };
             case 'image.inline': return {};
             case 'settings.get': return Object.assign({}, globalThis.PL_DEFAULTS);
@@ -56,9 +59,12 @@
             default: return null;
           }
         })().then(
-          (data) => cb && cb({ ok: true, data }),
-          (e) => cb && cb({ ok: false, error: String(e && e.message || e) })
+          (data) => ({ ok: true, data }),
+          (e) => ({ ok: false, error: String(e && e.message || e) })
         );
+        // 真的 chrome.runtime.sendMessage 沒給 callback 時回傳 Promise
+        if (!cb) return p;
+        p.then(cb);
       }
     },
 
